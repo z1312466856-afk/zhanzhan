@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import List, Dict, Optional
@@ -107,7 +107,13 @@ LAST_PLAYED_AUDIO_URL: Optional[str] = None
 
 @app.get("/")
 def root():
+    if IS_VERCEL:
+        return RedirectResponse(url="/chat")
     return {"ok": True, "service": "AgriLive Agent MVP"}
+
+@app.get("/api/index")
+def api_index():
+    return {"ok": True, "service": "AgriLive Agent MVP", "vercel": IS_VERCEL}
 
 
 @app.post("/generate")
