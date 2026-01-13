@@ -11,6 +11,8 @@ import contextlib
 import requests
 import random
 from datetime import datetime
+import base64
+import io
 
 app = FastAPI(title="AgriLive Agent MVP", version="0.1.0")
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
@@ -86,6 +88,16 @@ def synth_silence_wav(path: str, seconds: float = 1.0, rate: int = 16000):
         wf.setframerate(rate)
         wf.writeframes(b"\x00\x00" * frames)
 
+def synth_silence_wav_bytes(seconds: float = 1.0, rate: int = 16000) -> bytes:
+    buf = io.BytesIO()
+    frames = int(seconds * rate)
+    with contextlib.closing(wave.open(buf, "wb")) as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(rate)
+        wf.writeframes(b"\x00\x00" * frames)
+    return buf.getvalue()
+
 LAST_PLAYED_AUDIO_URL: Optional[str] = None
 
 @app.get("/")
@@ -129,12 +141,18 @@ def tts_synthesize(req: TTSReq):
                 return {"ok": True, "audio_url": audio_url, "voice": req.voice}
         except Exception:
             pass
-    ts = int(time.time() * 1000)
-    fname = f"tts-{ts}.wav"
-    fpath = os.path.join(AUDIO_DIR, fname)
-    synth_silence_wav(fpath, seconds=1.0)
-    url = f"/static/audio/{fname}"
-    return {"ok": True, "audio_url": url, "voice": req.voice}
+    if os.getenv("VERCEL"):
+        wav_bytes = synth_silence_wav_bytes(seconds=1.0)
+        b64 = base64.b64encode(wav_bytes).decode("ascii")
+        data_url = f"data:audio/wav;base64,{b64}"
+        return {"ok": True, "audio_url": data_url, "voice": req.voice}
+    else:
+        ts = int(time.time() * 1000)
+        fname = f"tts-{ts}.wav"
+        fpath = os.path.join(AUDIO_DIR, fname)
+        synth_silence_wav(fpath, seconds=1.0)
+        url = f"/static/audio/{fname}"
+        return {"ok": True, "audio_url": url, "voice": req.voice}
 
 @app.post("/digital-human/speak")
 def digital_human_speak(req: SpeakReq):
