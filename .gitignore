@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Logs
+*.log
+
+# Generated audio
+server/static/audio/
+
+# n8n local data (may contain secrets)
+n8n_data/
+
+# Node
+node_modules/
