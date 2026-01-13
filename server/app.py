@@ -15,10 +15,15 @@ import base64
 import io
 
 app = FastAPI(title="AgriLive Agent MVP", version="0.1.0")
+IS_VERCEL = bool(os.getenv("VERCEL"))
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 AUDIO_DIR = os.path.join(STATIC_DIR, "audio")
-os.makedirs(AUDIO_DIR, exist_ok=True)
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if not IS_VERCEL:
+    os.makedirs(AUDIO_DIR, exist_ok=True)
+    try:
+        app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    except Exception:
+        pass
 
 # --- In-memory docs (MVP) ---
 DOCS = [
