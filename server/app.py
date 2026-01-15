@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -25,6 +26,13 @@ if not IS_VERCEL:
     except Exception:
         pass
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 # --- In-memory docs (MVP) ---
 DOCS = [
     {"id": "CERT-2024-001", "title": "批次A检测报告", "text": "机构X检测，农残合格，编号NO.7788", "sku": "SKU-APPLE-A"},
